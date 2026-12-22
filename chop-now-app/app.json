@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "chop-now-app",
+    "slug": "chop-now-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.thinktwice123.chopnowapp"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Chop Now to select restaurant and menu photos."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F4F6EE",
+          "image": "./assets/chop-now-splash.jpg",
+          "imageWidth": 400,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#F4F6EE",
+            "image": "./assets/chop-now-splash.jpg"
+          }
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow CHOP-Now to use your location for rider navigation."
+        }
+      ]
+    ],
+    "scheme": "chopnow",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2fba8e94-fc8c-4f6b-9004-5a493cfd58c5"
+      }
+    },
+    "owner": "thinktwice123"
+  }
+}
