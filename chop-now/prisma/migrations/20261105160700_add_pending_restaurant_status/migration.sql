@@ -1,0 +1,1 @@
+ALTER TYPE "RestaurantStatus" ADD VALUE 'PENDING';

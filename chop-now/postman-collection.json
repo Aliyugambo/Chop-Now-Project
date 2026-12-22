@@ -1,0 +1,928 @@
+{
+  "info": {
+    "name": "Chop Now API",
+    "description": "Postman collection for testing the Chop Now backend API (chop-now/). Base URL: http://localhost:3000/api/v1\n\nWorkflow:\n1. Health check\n2. Register a customer\n3. Login as customer → copy accessToken\n4. Register/login a restaurant owner\n5. Upload image (Cloudinary) → get secureUrl\n6. Create restaurant (owner)\n7. Create menu + category + menu item (owner)\n8. Add item to cart (customer)\n9. Checkout / create order (customer)\n10. View orders (customer)\n11. Admin: approve restaurant, list users\n\nSet the {{accessToken}} and {{restaurantId}} variables after the relevant requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_variable_scope": "variables",
+    "variable": [
+      { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+      { "key": "accessToken", "value": "" },
+      { "key": "restaurantId", "value": "" },
+      { "key": "menuId", "value": "" },
+      { "key": "categoryId", "value": "" },
+      { "key": "menuItemId", "value": "" },
+      { "key": "orderId", "value": "" },
+      { "key": "secureUrl", "value": "" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST /auth/register (customer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@example.com\",\n  \"phone\": \"+2348012345678\",\n  \"password\": \"StrongP@ssw0!\",\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Customer\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/register (restaurant owner)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\",\n  \"phone\": \"+2348012345679\",\n  \"password\": \"StrongP@ssw0!\",\n  \"firstName\": \"Bisi\",\n  \"lastName\": \"Owner\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/login (customer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@example.com\",\n  \"password\": \"StrongP@ssw0!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": "const json = pm.response.json();\nif (json.data?.accessToken) pm.collectionVariables.set(\"accessToken\", json.data.accessToken);\nif (json.data?.user?.id) pm.collectionVariables.set(\"customerId\", json.data.user.id);"
+                }
+              }
+            ]
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/login (owner)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\",\n  \"password\": \"StrongP@ssw0!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /auth/me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/refresh",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"PASTE_REFRESH_TOKEN_HERE\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/refresh"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"PASTE_REFRESH_TOKEN_HERE\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/logout"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Uploads",
+      "item": [
+        {
+          "name": "POST /uploads/images (multipart)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "image", "type": "file", "src": [] }
+              ]
+            },
+            "url": "{{baseUrl}}/uploads/images",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": "const json = pm.response.json();\nif (json.data?.secureUrl) pm.collectionVariables.set(\"secureUrl\", json.data.secureUrl);"
+                }
+              }
+            ]
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Restaurants",
+      "item": [
+        {
+          "name": "GET /restaurants (public list)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/restaurants?page=1&limit=20"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /restaurants (owner create)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Burger Palace", "type": "text" },
+                { "key": "slug", "value": "burger-palace-lagos", "type": "text" },
+                { "key": "description", "value": "Best burgers in Lagos", "type": "text" },
+                { "key": "addressLine", "value": "123 Main Street, Lekki Phase 1", "type": "text" },
+                { "key": "city", "value": "Lagos", "type": "text" },
+                { "key": "state", "value": "Lagos", "type": "text" },
+                { "key": "phone", "value": "+2348012345679", "type": "text" },
+                { "key": "email", "value": "info@burgerpalace.com", "type": "text" },
+                { "key": "deliveryFee", "value": "500", "type": "text" },
+                { "key": "minimumOrder", "value": "2000", "type": "text" },
+                { "key": "preparationTime", "value": "30", "type": "text" },
+                { "key": "isDeliveryAvailable", "value": "true", "type": "text" },
+                { "key": "isPickupAvailable", "value": "true", "type": "text" },
+                { "key": "logo", "type": "file", "src": [] },
+                { "key": "coverImage", "type": "file", "src": [] }
+              ]
+            },
+            "url": "{{baseUrl}}/restaurants",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": "const json = pm.response.json();\nif (json.data?.id) pm.collectionVariables.set(\"restaurantId\", json.data.id);"
+                }
+              }
+            ]
+          },
+          "response": []
+        },
+        {
+          "name": "GET /restaurants/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/restaurants/{{restaurantId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /restaurants/:id (update)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated: Best burgers in Lagos\",\n  \"isOpen\": true\n}"
+            },
+            "url": "{{baseUrl}}/restaurants/{{restaurantId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Menus",
+      "item": [
+        {
+          "name": "POST /restaurants/:id/menus (owner)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Main Menu\",\n  \"description\": \"Our full menu\",\n  \"imageUrl\": \"{{secureUrl}}\",\n  \"displayOrder\": 0,\n  \"status\": \"ACTIVE\",\n  \"isDeliveryOnly\": false\n}"
+            },
+            "url": "{{baseUrl}}/restaurants/{{restaurantId}}/menus",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": "const json = pm.response.json();\nif (json.data?.id) pm.collectionVariables.set(\"menuId\", json.data.id);"
+                }
+              }
+            ]
+          },
+          "response": []
+        },
+        {
+          "name": "GET /menus/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/menus/{{menuId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /menus/vendor/:vendorId",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/menus/vendor/{{restaurantId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Menu Categories",
+      "item": [
+        {
+          "name": "POST /restaurants/:id/menus/:menuId/categories",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Burgers\",\n  \"description\": \"Beef and chicken burgers\",\n  \"imageUrl\": \"{{secureUrl}}\",\n  \"displayOrder\": 0,\n  \"isAvailable\": true\n}"
+            },
+            "url": "{{baseUrl}}/restaurants/{{restaurantId}}/menus/{{menuId}}/categories",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": "const json = pm.response.json();\nif (json.data?.id) pm.collectionVariables.set(\"categoryId\", json.data.id);"
+                }
+              }
+            ]
+          },
+          "response": []
+        },
+        {
+          "name": "GET /restaurants/:id/menus/:menuId/categories",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/restaurants/{{restaurantId}}/menus/{{menuId}}/categories"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Menu Items",
+      "item": [
+        {
+          "name": "POST /restaurants/:id/categories/:categoryId/items",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Classic Cheeseburger\",\n  \"description\": \"Beef patty, cheddar, lettuce, tomato\",\n  \"price\": 4500,\n  \"imageUrl\": \"{{secureUrl}}\",\n  \"status\": \"AVAILABLE\",\n  \"isPopular\": true,\n  \"displayOrder\": 0,\n  \"isAvailable\": true\n}"
+            },
+            "url": "{{baseUrl}}/restaurants/{{restaurantId}}/categories/{{categoryId}}/items",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": "const json = pm.response.json();\nif (json.data?.id) pm.collectionVariables.set(\"menuItemId\", json.data.id);"
+                }
+              }
+            ]
+          },
+          "response": []
+        },
+        {
+          "name": "GET /restaurants/:id/categories/:categoryId/items",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/restaurants/{{restaurantId}}/categories/{{categoryId}}/items?page=1&limit=20"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /restaurants/:id/items/:itemId",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/restaurants/{{restaurantId}}/items/{{menuItemId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "item": [
+        {
+          "name": "GET /cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/cart"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /cart/items",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"menuItemId\": \"{{menuItemId}}\",\n  \"quantity\": 2,\n  \"modifiers\": []\n}"
+            },
+            "url": "{{baseUrl}}/cart/items"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /cart/items/:menuId",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}"
+            },
+            "url": "{{baseUrl}}/cart/items/{{menuItemId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /cart/items/:menuId",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/cart/items/{{menuItemId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /cart",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/cart"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "POST /orders",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurantId\": \"{{restaurantId}}\",\n  \"addressLine\": \"123 Main Street, Lekki Phase 1\",\n  \"city\": \"Lagos\",\n  \"state\": \"Lagos\",\n  \"latitude\": 6.4541,\n  \"longitude\": 3.4763,\n  \"orderType\": \"DELIVERY\",\n  \"couponCode\": \"\",\n  \"items\": [\n    {\n      \"menuItemId\": \"{{menuItemId}}\",\n      \"quantity\": 2,\n      \"modifiers\": []\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/orders",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": "const json = pm.response.json();\nif (json.data?.id) pm.collectionVariables.set(\"orderId\", json.data.id);"
+                }
+              }
+            ]
+          },
+          "response": []
+        },
+        {
+          "name": "GET /orders (my orders)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/orders?page=1&limit=20"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /orders/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/orders/{{orderId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /orders/:id/cancel",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Changed my mind\"\n}"
+            },
+            "url": "{{baseUrl}}/orders/{{orderId}}/cancel"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "POST /payments/initialize",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/payments/initialize"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /payments/:orderId/verify",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/payments/{{orderId}}/verify"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /payments/webhook",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"charge.success\",\n  \"data\": {}\n}"
+            },
+            "url": "{{baseUrl}}/payments/webhook"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "GET /admin/dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/admin/dashboard"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /admin/users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/admin/users?page=1&limit=20"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /admin/restaurants/:id/approve",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACTIVE\",\n  \"reason\": \"Approved via Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/restaurants/{{restaurantId}}/approve"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /admin/restaurants/:id/reject",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\",\n  \"reason\": \"Missing documents\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/restaurants/{{restaurantId}}/reject"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "item": [
+        {
+          "name": "GET /wallet",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/wallet"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /wallet/fund",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000\n}"
+            },
+            "url": "{{baseUrl}}/wallet/fund"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /wallet/withdraw",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000,\n  \"bankCode\": \"058\",\n  \"accountNumber\": \"0000000000\",\n  \"accountName\": \"Test User\"\n}"
+            },
+            "url": "{{baseUrl}}/wallet/withdraw"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Coupons",
+      "item": [
+        {
+          "name": "GET /coupons",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/coupons"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /coupons/validate",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SAVE10\",\n  \"orderTotal\": 5000\n}"
+            },
+            "url": "{{baseUrl}}/coupons/validate"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Favorites",
+      "item": [
+        {
+          "name": "GET /favorites",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/favorites"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /favorites/:vendorId",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/favorites/{{restaurantId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /favorites/:vendorId",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/favorites/{{restaurantId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reservations",
+      "item": [
+        {
+          "name": "POST /reservations",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurantId\": \"{{restaurantId}}\",\n  \"partySize\": 4,\n  \"reservedAt\": \"2026-12-01T19:00:00.000Z\"\n}"
+            },
+            "url": "{{baseUrl}}/reservations"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /reservations/me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/reservations/me"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "POST /reviews",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"restaurantId\": \"{{restaurantId}}\",\n  \"rating\": 5,\n  \"comment\": \"Great food!\"\n}"
+            },
+            "url": "{{baseUrl}}/reviews"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /reviews/vendor/:vendorId",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/reviews/vendor/{{restaurantId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "GET /notifications",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/notifications"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /notifications/:id/read",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/notifications/NOTIFICATION_ID_HERE/read"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /notifications/read-all",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/notifications/read-all"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Support",
+      "item": [
+        {
+          "name": "POST /support/tickets",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subject\": \"Order issue\",\n  \"message\": \"My order was late\"\n}"
+            },
+            "url": "{{baseUrl}}/support/tickets"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /support/tickets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/support/tickets"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Vendor Dashboard",
+      "item": [
+        {
+          "name": "GET /vendor/dashboard/summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/vendor/dashboard/summary?restaurantId={{restaurantId}}&filter=today"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /vendor/dashboard/orders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/vendor/dashboard/orders?restaurantId={{restaurantId}}&filter=today"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /vendor/dashboard/revenue",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/vendor/dashboard/revenue?restaurantId={{restaurantId}}&filter=today"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /vendor/dashboard/top-items",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/vendor/dashboard/top-items?restaurantId={{restaurantId}}&filter=today"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /vendor/dashboard/customers",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/vendor/dashboard/customers?restaurantId={{restaurantId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "GET /users/me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/users/me"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /users/me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Jane Updated\",\n  \"phone\": \"+2348012345678\"\n}"
+            },
+            "url": "{{baseUrl}}/users/me"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Audit",
+      "item": [
+        {
+          "name": "GET /audit/logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+            "url": "{{baseUrl}}/audit/logs?page=1&limit=20"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
