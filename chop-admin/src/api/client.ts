@@ -1,11 +1,15 @@
 /// <reference types="vite/client" />
 import { create, isAxiosError } from 'axios';
 
-const apiBaseUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || 'http://localhost:3000/api/v1';
+const apiBaseUrl = (
+  import.meta.env.VITE_API_URL
+  || import.meta.env.VITE_PROD_API_URL
+  || 'http://localhost:3000/api/v1'
+).trim().replace(/\/+$/, '');
 
 export const apiClient = create({
   baseURL: apiBaseUrl,
-  timeout: 15000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },

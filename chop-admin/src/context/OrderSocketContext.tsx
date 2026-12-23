@@ -3,7 +3,11 @@ import io from 'socket.io-client';
 
 type SocketIOClientSocket = ReturnType<typeof io>;
 
-const API_URL = import.meta.env.VITE_API_URL?.replace(/\/api\/v1$/, '') || 'http://localhost:3000';
+const API_URL = (
+  import.meta.env.VITE_API_URL
+  || import.meta.env.VITE_PROD_API_URL
+  || 'http://localhost:3000'
+).replace(/\/api\/v1\/?$/, '').replace(/\/+$/, '');
 const ORDERS_NAMESPACE = '/orders';
 
 type OrderSocketContextValue = {

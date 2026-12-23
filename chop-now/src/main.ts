@@ -32,7 +32,14 @@ async function bootstrap() {
 
   const corsOrigin = configService.get<string[]>('app.corsOrigin') ?? ['http://localhost:3000'];
   app.enableCors({
-    origin: corsOrigin,
+    origin: (origin, callback) => {
+      const isLocalDevelopmentOrigin =
+        !!origin
+        && /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin);
+      const isConfiguredOrigin = !origin || corsOrigin.includes(origin);
+
+      callback(null, isConfiguredOrigin || isLocalDevelopmentOrigin);
+    },
     credentials: true,
   });
 
