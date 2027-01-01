@@ -297,10 +297,6 @@ export class RestaurantManagementService {
       throw new NotFoundException('User not found');
     }
 
-    if (!['RESTAURANT_MANAGER', 'RESTAURANT_STAFF'].includes(user.role)) {
-      throw new ConflictException('User must have RESTAURANT_MANAGER or RESTAURANT_STAFF role');
-    }
-
     const existing = await this.prismaService.restaurantStaff.findUnique({
       where: { restaurantId_userId: { restaurantId, userId } },
     });

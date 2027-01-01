@@ -223,7 +223,7 @@ export class RestaurantManagementController {
     @Param('restaurantId', ParseUUIDPipe) restaurantId: string,
     @Body() body: { userId: string; role?: string },
   ) {
-    return this.restaurantManagementService.assignStaff(req.user.id, restaurantId, body.userId, body.role ?? 'MANAGER');
+    return this.restaurantManagementService.assignStaff(req.user.id, restaurantId, body.userId, body.role ?? 'RESTAURANT_MANAGER');
   }
 
   @Get(':restaurantId/staff')
