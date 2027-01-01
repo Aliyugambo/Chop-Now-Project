@@ -15,6 +15,12 @@ module.exports = function withWorkletsStableApi(config) {
   return withDangerousMod(config, [
     'android',
     async (modConfig) => {
+      if (!process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY?.trim()) {
+        throw new Error(
+          'EXPO_PUBLIC_GOOGLE_MAPS_API_KEY is required for Android builds. Add it to the EAS development environment and rebuild.',
+        );
+      }
+
       const cmakePath = path.join(
         modConfig.modRequest.projectRoot,
         'node_modules',

@@ -451,8 +451,8 @@ export default function Home() {
 
           <View style={styles.section}>
             <SectionHeading
-              title="All menu items"
-              subtitle="Explore dishes from every restaurant"
+              title="Explore dishes"
+              subtitle="Explore all kitchen dishes"
             />
             {error ? (
               <ErrorPanel message={error} onRetry={() => void loadHome()} />
@@ -496,7 +496,7 @@ export default function Home() {
 
           <View style={styles.section}>
             <SectionHeading
-              title={selectedCategory === 'All' ? 'Popular restaurants near you' : `${selectedCategory} near you`}
+              title={selectedCategory === 'All' ? 'Popular Kitchen' : `${selectedCategory} near you`}
               actionLabel="See All"
               onActionPress={openSearch}
             />
