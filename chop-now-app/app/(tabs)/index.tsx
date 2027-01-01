@@ -16,11 +16,11 @@ import { Bell, ChevronDown, Clock3, MapPin, Repeat2, Star, UserRound } from 'luc
 import { listMyAddresses } from '../../src/api/addresses';
 import { getApiErrorMessage } from '../../src/api/client';
 import { listOffers } from '../../src/api/offers';
-import { getRestaurantMenus, listRestaurants } from '../../src/api/restaurants';
+import { getRestaurantMenus, listAllRestaurants } from '../../src/api/restaurants';
 import { listMyOrders } from '../../src/api/orders';
 import { AppText } from '../../src/components/AppText';
 import { ImagePlaceholder } from '../../src/components/feedback';
-import { OfferCard } from '../../src/components/cards';
+import { FoodGridCard, OfferCard } from '../../src/components/cards';
 import { SectionHeading } from '../../src/components/layout';
 import { ScreenContainer } from '../../src/components/ScreenContainer';
 import { colors, elevation, iconSizes, radii, spacing } from '../../src/constants/theme';
@@ -77,13 +77,39 @@ export default function Home() {
   const [offers, setOffers] = useState<Offer[]>([]);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMenus, setLoadingMenus] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [addingItemId, setAddingItemId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menuError, setMenuError] = useState<string | null>(null);
   const [ordersError, setOrdersError] = useState<string | null>(null);
   const [offersError, setOffersError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('All');
+
+  const loadMenus = useCallback(async (availableRestaurants: Restaurant[]) => {
+    setLoadingMenus(true);
+    setMenuError(null);
+    try {
+      const menuResults = await Promise.allSettled(
+        availableRestaurants.map(async (restaurant) => {
+          const items = await getRestaurantMenus(restaurant.id);
+          return items.map((item) => ({ item, restaurant }));
+        }),
+      );
+      const availableFood: FoodListing[] = [];
+      const failedMenu = menuResults.find((result) => result.status === 'rejected');
+      for (const result of menuResults) {
+        if (result.status === 'fulfilled') availableFood.push(...result.value);
+      }
+      setFood(availableFood);
+      if (failedMenu?.status === 'rejected') {
+        setMenuError(getApiErrorMessage(failedMenu.reason, 'Some restaurant menus could not be loaded.'));
+      }
+    } finally {
+      setLoadingMenus(false);
+    }
+  }, []);
 
   const loadHome = useCallback(async (refresh = false) => {
     if (refresh) setRefreshing(true);
@@ -93,7 +119,7 @@ export default function Home() {
 
     try {
       const [restaurantsResult, offersResult, ordersResult, addressResult] = await Promise.allSettled([
-        listRestaurants({ page: 1, limit: 20 }),
+        listAllRestaurants(),
         listOffers(),
         user ? listMyOrders(1, 5) : Promise.resolve([] as Order[]),
         user ? listMyAddresses() : Promise.resolve([] as DeliveryAddress[]),
@@ -103,6 +129,7 @@ export default function Home() {
 
       const availableRestaurants = restaurantsResult.value;
       setRestaurants(availableRestaurants);
+      void loadMenus(availableRestaurants);
 
       if (offersResult.status === 'fulfilled') {
         setOffers(offersResult.value);
@@ -128,28 +155,13 @@ export default function Home() {
         setAddressError(getApiErrorMessage(addressResult.reason, 'Your delivery address could not be loaded.'));
       }
 
-      const menuResults = await Promise.allSettled(
-        availableRestaurants.map(async (restaurant) => {
-          const items = await getRestaurantMenus(restaurant.id);
-          return items.map((item) => ({ item, restaurant }));
-        }),
-      );
-      const availableFood: FoodListing[] = [];
-      const failedMenu = menuResults.find((result) => result.status === 'rejected');
-      for (const result of menuResults) {
-        if (result.status === 'fulfilled') availableFood.push(...result.value);
-      }
-      setFood(availableFood);
-      if (failedMenu?.status === 'rejected') {
-        setMenuError(getApiErrorMessage(failedMenu.reason, 'Some restaurant menus could not be loaded.'));
-      }
     } catch (loadError) {
       setError(getApiErrorMessage(loadError, 'The home page could not be loaded.'));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user]);
+  }, [loadMenus, user]);
 
   useEffect(() => {
     void loadHome();
@@ -200,6 +212,20 @@ export default function Home() {
       .catch((addError: unknown) => {
         Alert.alert('Could not add item', getApiErrorMessage(addError, 'Please try again. Clear your cart if it contains another restaurant.'));
       });
+  };
+
+  const addMenuItem = async ({ item, restaurant }: FoodListing) => {
+    setAddingItemId(item.id);
+    try {
+      await addToCart(item, restaurant.id);
+    } catch (addError) {
+      Alert.alert(
+        'Could not add item',
+        getApiErrorMessage(addError, 'Please try again. Clear your cart if it contains another restaurant.'),
+      );
+    } finally {
+      setAddingItemId(null);
+    }
   };
 
   const displayedOffers = offers.slice(0, 5);
@@ -425,6 +451,51 @@ export default function Home() {
 
           <View style={styles.section}>
             <SectionHeading
+              title="All menu items"
+              subtitle="Explore dishes from every restaurant"
+            />
+            {error ? (
+              <ErrorPanel message={error} onRetry={() => void loadHome()} />
+            ) : food.length ? (
+              <View style={styles.foodGrid}>
+                {Array.from({ length: Math.ceil(food.length / 2) }, (_, rowIndex) => {
+                  const row = food.slice(rowIndex * 2, rowIndex * 2 + 2);
+                  return (
+                    <View key={row[0].item.id} style={styles.foodGridRow}>
+                      {row.map((listing) => (
+                        <View key={listing.item.id} style={styles.foodGridItem}>
+                          <FoodGridCard
+                            item={listing.item}
+                            restaurantName={listing.restaurant.name}
+                            preparationTime={listing.restaurant.preparationTime}
+                            isAdding={addingItemId === listing.item.id}
+                            onAdd={() => void addMenuItem(listing)}
+                          />
+                        </View>
+                      ))}
+                      {row.length === 1 ? <View style={styles.foodGridItem} /> : null}
+                    </View>
+                  );
+                })}
+              </View>
+            ) : loadingMenus ? (
+              <View style={styles.emptyHorizontalCard}>
+                <AppText color={colors.textSecondary} size="small">Loading menu items...</AppText>
+              </View>
+            ) : (
+              <View style={styles.emptyHorizontalCard}>
+                <AppText color={colors.textSecondary} size="small">
+                  {menuError ?? 'No menu items are available right now.'}
+                </AppText>
+              </View>
+            )}
+            {menuError && food.length ? (
+              <AppText color={colors.textSecondary} size="small">{menuError}</AppText>
+            ) : null}
+          </View>
+
+          <View style={styles.section}>
+            <SectionHeading
               title={selectedCategory === 'All' ? 'Popular restaurants near you' : `${selectedCategory} near you`}
               actionLabel="See All"
               onActionPress={openSearch}
@@ -458,7 +529,6 @@ export default function Home() {
                 </AppText>
               </View>
             )}
-            {menuError ? <AppText color={colors.textSecondary} size="small">{menuError}</AppText> : null}
           </View>
         </View>
       </ScrollView>
@@ -646,6 +716,9 @@ const styles = StyleSheet.create({
   selectedCategoryCard: { backgroundColor: colors.secondary },
   categoryEmoji: { fontSize: 38 },
   horizontalList: { gap: spacing.sm, paddingVertical: spacing.xs },
+  foodGrid: { gap: spacing.sm },
+  foodGridRow: { flexDirection: 'row', gap: spacing.sm },
+  foodGridItem: { flex: 1, minWidth: 0 },
   recentOrder: {
     width: 286,
     minHeight: 92,

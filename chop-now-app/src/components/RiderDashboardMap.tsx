@@ -58,6 +58,27 @@ export function RiderDashboardMap({ onDeliveryPress }: RiderDashboardMapProps) {
 
   useEffect(() => {
     let active = true;
+    async function loadInitialDeliveries() {
+      try {
+        const result = await getDeliveries();
+        if (active) {
+          setDeliveries(Array.isArray(result) ? result : (result as Delivery[]));
+        }
+      } catch (loadError) {
+        if (active) setError((loadError as Error).message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadInitialDeliveries();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     async function startLocation() {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
@@ -146,7 +167,7 @@ export function RiderDashboardMap({ onDeliveryPress }: RiderDashboardMapProps) {
       <View style={styles.mapContainer}>
         <MapView style={styles.map} />
         <View style={styles.loadingOverlay}>
-          <AppText size="h3" weight="semibold">Loading map…</AppText>
+          <AppText size="h3" weight="semibold">Loading deliveries…</AppText>
         </View>
       </View>
     );
